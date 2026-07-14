@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>한시 평측 연습</title>
+<meta name="description" content="한시 평측(平仄)을 퀴즈, 평측보 채우기, 평측보 검사, 글자 사전으로 익히는 무료 학습 도구">
+<meta name="theme-color" content="#2F7D50">
+
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="평측 연습">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --paper:#FFFFFF;
+    --paper-deep:#E9F2EA;
+    --paper-line: rgba(20,40,30,0.13);
+    --ink:#1C231D;
+    --ink-mid:#5E6B5F;
+    --ink-soft:#98A398;
+    --wash: rgba(30,90,55,0.06);
+    --wash-strong: rgba(30,90,55,0.11);
+    --seal:#2F7D50;
+    --seal-tint: rgba(47,125,80,0.14);
+    --card-bg:#FFFFFF;
+    --shadow: rgba(20,40,30,0.12);
+    --r-lg: 10px;
+    --r-md: 8px;
+    --r-sm: 6px;
+  }
+
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    font-family:'Noto Serif KR','Batang','Nanum Myeongjo',serif;
+    color:var(--ink);
+    background:
+      radial-gradient(ellipse 60% 40% at 18% 0%, var(--wash-strong) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 45% at 100% 100%, var(--wash-strong) 0%, transparent 55%),
+      var(--paper);
+    min-height:100vh;
+  }
+  .wrap{ max-width:800px; margin:0 auto; padding:44px 20px 90px; }
+
+  /* ---------- Hero ---------- */
+  .hero{ text-align:center; margin-bottom:32px; position:relative; }
+  .hero .seal-mark{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:52px; height:52px;
+    background:var(--seal); color:var(--paper);
+    font-size:24px; font-weight:700; line-height:1;
+    border-radius:4px;
+    box-shadow:0 6px 16px -6px var(--shadow), inset 0 0 0 2px rgba(0,0,0,0.22);
+    margin-bottom:16px; transform:rotate(-3deg);
+  }
+  h1.title{
+    font-size:clamp(28px,5.4vw,40px); margin:0 0 10px; font-weight:700;
+    letter-spacing:0.01em; text-wrap:balance;
+  }
+  .hero .sub{ color:var(--ink-mid); font-size:15px; margin:0 auto; max-width:44ch; line-height:1.8; }
+  .legend{
+    display:flex; gap:12px; justify-content:center; margin-top:20px; font-size:13.5px; color:var(--ink-mid); flex-wrap:wrap;
+  }
+  .legend span{
+    display:inline-flex; align-items:center; gap:8px; background:var(--card-bg);
+    padding:7px 14px; border-radius:var(--r-sm); border:1px solid var(--paper-line);
+  }
+  .legend b{ font-weight:700; color:var(--ink); }
+  .dot{ width:13px; height:13px; border-radius:50%; display:inline-block; flex:none; }
+  .dot.p{ border:2px solid var(--ink-mid); background:var(--wash); }
+  .dot.z{ background:var(--ink); }
+
+  /* ---------- Tabs ---------- */
+  .tabs{ display:flex; gap:6px; justify-content:center; margin-bottom:26px; flex-wrap:wrap; }
+  .tab-btn{
+    font-family:inherit; font-size:14.5px; font-weight:700; cursor:pointer; padding:10px 18px;
+    background:transparent; border:none; border-bottom:2px solid transparent;
+    color:var(--ink-soft); transition:all .15s ease;
+  }
+  .tab-btn:hover{ color:var(--ink); border-color:var(--paper-line); }
+  .tab-btn.active{
+    color:var(--ink); border-color:var(--seal);
+  }
+  .tab-btn:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--seal); outline-offset:2px;
+  }
+
+  .panel{ display:none; }
+  .panel.active{ display:block; animation:fade .25s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+  @media (prefers-reduced-motion: reduce){ .panel.active{ animation:none; } }
+
+  .card{
+    background:var(--card-bg); border:1px solid var(--paper-line);
+    border-radius:var(--r-lg); box-shadow:0 10px 26px -16px var(--shadow);
+    padding:28px;
+  }
+  .card + .card{ margin-top:18px; }
+
+  /* ---------- Quiz ---------- */
+  .quiz-stats{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:20px; font-size:13px; color:var(--ink-soft); }
+  .quiz-stats .num{ font-variant-numeric:tabular-nums; font-weight:700; color:var(--ink); font-size:17px; }
+  .glyph-stage{ text-align:center; padding:20px 0 6px; position:relative; }
+  .glyph-stage::before{
+    content:""; position:absolute; left:50%; top:44%; width:220px; height:140px;
+    background:radial-gradient(ellipse, var(--wash-strong) 0%, transparent 70%);
+    transform:translate(-50%,-50%); pointer-events:none;
+  }
+  .glyph{
+    position:relative; display:block; font-size:104px; line-height:1; font-weight:700; color:var(--ink);
+    text-shadow:0 3px 10px var(--wash-strong);
+  }
+  .glyph-reading{ margin-top:16px; font-size:15px; color:var(--ink-mid); min-height:22px; font-weight:600; }
+  .glyph-gloss{ font-size:13px; color:var(--ink-soft); opacity:0.9; min-height:18px; }
+
+  .answer-row{ display:flex; gap:14px; justify-content:center; margin:26px 0 8px; }
+  .ans-btn{
+    font-family:inherit; cursor:pointer; width:126px; padding:16px 10px;
+    border-radius:var(--r-md); font-size:16px; font-weight:700; letter-spacing:0.02em;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    transition:transform .1s ease, box-shadow .15s ease; border:2px solid var(--ink-mid);
+  }
+  .ans-btn:hover{ transform:translateY(-2px); }
+  .ans-btn.p{ background:var(--wash); color:var(--ink-mid); }
+  .ans-btn.z{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .ans-btn .glyph-icon{ width:22px; height:22px; border-radius:50%; }
+  .ans-btn.p .glyph-icon{ border:2.5px solid var(--ink-mid); }
+  .ans-btn.z .glyph-icon{ background:var(--paper); }
+  .ans-btn:disabled{ opacity:0.4; cursor:default; transform:none; }
+
+  .feedback{ text-align:center; min-height:50px; font-size:14.5px; margin-top:4px; }
+  .feedback .verdict{ font-weight:700; font-size:16.5px; }
+  .feedback .verdict.correct{ color:var(--seal); }
+  .feedback .verdict.wrong{ color:var(--ink); }
+  .next-btn{
+    display:block; margin:16px auto 0; font-family:inherit; cursor:pointer; font-weight:700;
+    padding:10px 28px; border-radius:var(--r-md); border:none; background:var(--seal);
+    color:#fff; font-size:14px;
+  }
+  .next-btn:disabled{ opacity:0.3; cursor:default; }
+
+  /* ---------- Fields (shared) ---------- */
+  .field-row{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:20px; }
+  .field{ flex:1; min-width:140px; }
+  .field label{ display:block; font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:6px; }
+  select{
+    width:100%; font-family:inherit; font-size:14px; font-weight:600; padding:10px 12px; border-radius:var(--r-sm);
+    border:2px solid var(--paper-line); background:var(--paper); color:var(--ink);
+  }
+
+  /* ---------- Pattern checker ---------- */
+  .template-view{
+    background:var(--paper); border:1px solid var(--paper-line); border-radius:var(--r-md);
+    padding:16px 18px; margin-bottom:20px;
+  }
+  .template-view .t-title{ font-size:12.5px; color:var(--ink-soft); margin-bottom:12px; font-weight:600; }
+  .t-line{ display:flex; gap:7px; margin-bottom:7px; align-items:center; }
+  .t-line:last-child{ margin-bottom:0; }
+  .t-mark{
+    width:22px; height:22px; border-radius:50%; flex:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .t-mark.p{ border:2px solid var(--ink-mid); background:var(--wash); }
+  .t-mark.z{ background:var(--ink); }
+  .t-mark.flex{ border:2px dashed var(--ink-soft); opacity:0.6; }
+
+  textarea.line-input{
+    width:100%; font-family:inherit; font-size:19px; font-weight:600; padding:11px 14px; margin-bottom:9px;
+    border-radius:var(--r-md); border:1px solid var(--paper-line); background:var(--paper); color:var(--ink);
+    resize:none; letter-spacing:0.1em;
+  }
+  .check-btn, .sample-btn{
+    font-family:inherit; cursor:pointer; padding:11px 24px; border-radius:var(--r-md); font-size:14px; font-weight:700;
+    border:none; background:var(--seal); color:#fff;
+  }
+  .sample-btn{ background:var(--paper); color:var(--ink-soft); border:1px solid var(--paper-line); margin-left:8px; }
+  .sample-btn:hover{ border-color:var(--seal); color:var(--ink); }
+
+  .result-line{ display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .rchar{
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    padding:8px 4px 6px; border-radius:var(--r-sm); min-width:42px;
+    border:1px solid transparent;
+  }
+  .rchar .cc{ font-size:24px; line-height:1; font-weight:700; }
+  .rchar .cm{ width:11px; height:11px; border-radius:50%; }
+  .rchar.ok{ background:var(--seal-tint); }
+  .rchar.ok .cm.p{ border:2px solid var(--ink-mid); background:var(--wash); }
+  .rchar.ok .cm.z{ background:var(--ink); }
+  .rchar.bad{ background:var(--wash-strong); border-color:var(--ink); }
+  .rchar.bad .cm.p{ border:2px solid var(--ink-mid); background:var(--wash); }
+  .rchar.bad .cm.z{ background:var(--ink); }
+  .rchar.flexok{ background:transparent; opacity:0.75; }
+  .rchar.flexok .cm.p{ border:2px solid var(--ink-mid); background:var(--wash); }
+  .rchar.flexok .cm.z{ background:var(--ink); }
+  .rchar.unknown{ background:transparent; opacity:0.45; }
+  .rchar .cm.unk{ border:2px dotted var(--ink-soft); }
+  .result-summary{ font-size:13px; color:var(--ink-soft); margin-top:6px; }
+  .result-summary b{ color:var(--ink); }
+
+  .note{ font-size:12.5px; color:var(--ink-soft); line-height:1.75; margin-top:16px; opacity:0.9; }
+
+  /* ---------- Rule legend (shared: checker + fill-in) ---------- */
+  details.rules{
+    background:var(--paper); border-radius:var(--r-md); border:1px solid var(--paper-line);
+    padding:4px 18px; margin-bottom:20px;
+  }
+  details.rules summary{ cursor:pointer; font-weight:700; font-size:13.5px; padding:12px 0; color:var(--ink); list-style:none; }
+  details.rules summary::-webkit-details-marker{ display:none; }
+  details.rules summary::before{ content:"◈ "; color:var(--seal); }
+  .rules-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px 18px; padding-bottom:14px; font-size:12.5px; color:var(--ink-soft); line-height:1.6; }
+  .rules-grid b{ color:var(--ink); }
+  @media (max-width:520px){ .rules-grid{ grid-template-columns:1fr; } }
+
+  /* ---------- Fill-in worksheet ---------- */
+  .sheet{ overflow-x:auto; border-radius:var(--r-md); border:1px solid var(--paper-line); background:var(--paper); padding:18px; }
+  .sheet-inner{ min-width:460px; }
+  .col-header{ display:flex; margin-bottom:6px; }
+  .col-header .side-sp{ width:132px; flex:none; }
+  .col-header .grp{
+    flex:none; text-align:center; font-size:11.5px; font-weight:700; color:var(--ink-soft);
+    background:var(--card-bg); border-radius:var(--r-sm); padding:5px 0; margin:0 2px;
+  }
+  .sheet-group-label{ text-align:center; font-weight:700; font-size:13.5px; margin:14px 0 8px; color:var(--ink); }
+  .sheet-group-label:first-child{ margin-top:0; }
+  .line-row{ display:flex; align-items:center; margin-bottom:5px; }
+  .line-row .side{
+    width:132px; flex:none; display:flex; align-items:center; gap:6px;
+  }
+  .role-pill{
+    font-size:11px; font-weight:700; padding:4px 10px; border-radius:var(--r-sm);
+    background:var(--card-bg); color:var(--ink-soft); border:1px solid var(--paper-line);
+  }
+  .cellbox{
+    width:38px; height:38px; border-radius:50%; margin:0 2px; flex:none;
+    border:2px dashed var(--paper-line); background:var(--card-bg); cursor:pointer;
+    display:flex; align-items:center; justify-content:center; font-weight:700;
+    transition:transform .08s ease;
+  }
+  .cellbox:hover{ transform:scale(1.06); }
+  .cellbox.st-p{ border:2px solid var(--ink-mid); border-style:solid; background:var(--wash); }
+  .cellbox.st-z{ background:var(--ink); border-style:solid; border-color:var(--ink); }
+  .cellbox.st-r{ background:var(--seal-tint); border:2px solid var(--seal); }
+  .cellbox.st-r::after{ content:""; width:11px; height:11px; border-radius:50%; background:var(--seal); }
+  .cellbox.grade-ok{ box-shadow:0 0 0 3px var(--seal) inset; }
+  .cellbox.grade-bad{ box-shadow:0 0 0 3px var(--ink) inset; }
+  .connector{ display:flex; align-items:center; margin:2px 0 2px 132px; }
+  .connector .clabel{
+    font-size:11px; font-weight:700; color:var(--ink-soft); background:var(--paper-deep);
+    padding:2px 10px; border-radius:var(--r-sm);
+  }
+  .fill-actions{ display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+  .fill-btn{
+    font-family:inherit; cursor:pointer; padding:11px 22px; border-radius:var(--r-md); font-size:14px; font-weight:700; border:none;
+  }
+  .fill-btn.primary{ background:var(--seal); color:#fff; }
+  .fill-btn.ghost{ background:var(--paper); color:var(--ink-soft); border:1px solid var(--paper-line); }
+  .fill-btn.ghost:hover{ border-color:var(--seal); color:var(--ink); }
+  .fill-score{ font-size:14px; font-weight:700; margin-top:14px; color:var(--ink); }
+  .fill-score .num{ color:var(--seal); font-variant-numeric:tabular-nums; }
+
+  /* ---------- Dictionary ---------- */
+  .search-row{ display:flex; gap:10px; margin-bottom:20px; }
+  input.search-input{
+    flex:1; font-family:inherit; font-size:15px; padding:12px 16px; border-radius:var(--r-md);
+    border:1px solid var(--paper-line); background:var(--paper); color:var(--ink);
+  }
+  .dict-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px; }
+  .dict-item{
+    display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:var(--r-md);
+    background:var(--paper); border:1px solid var(--paper-line);
+  }
+  .dict-item .dc{ font-size:28px; font-weight:700; flex:none; }
+  .dict-item .dm{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .dict-item .dr{ font-size:12px; color:var(--ink-soft); font-weight:600; }
+  .dict-item .dg{ font-size:11.5px; color:var(--ink-soft); opacity:0.8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dict-item .tone-tag{
+    margin-left:auto; font-size:11px; font-weight:700; padding:3px 8px; border-radius:var(--r-sm); flex:none;
+  }
+  .tone-tag.p{ color:var(--ink-mid); border:1.5px solid var(--ink-mid); }
+  .tone-tag.z{ color:var(--paper); background:var(--ink); }
+  .tone-tag.b{ color:var(--seal); border:1.5px solid var(--seal); }
+  .empty-msg{ text-align:center; color:var(--ink-soft); padding:30px 0; font-size:14px; }
+
+  footer{ text-align:center; margin-top:40px; font-size:12px; color:var(--ink-soft); opacity:0.75; }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width:520px){
+    .wrap{ padding:30px 14px 70px; }
+    .card{ padding:18px; border-radius:var(--r-md); }
+    .card + .card{ margin-top:14px; }
+    .hero .seal-mark{ width:44px; height:44px; font-size:20px; }
+    .hero .sub{ font-size:14px; }
+    .legend{ gap:8px; }
+    .legend span{ font-size:12.5px; padding:6px 11px; }
+    .tabs{ gap:2px; }
+    .tab-btn{ padding:9px 12px; font-size:13.5px; }
+    .glyph{ font-size:76px; }
+    .glyph-stage::before{ width:170px; height:110px; }
+    .answer-row{ gap:10px; }
+    .ans-btn{ width:auto; flex:1; max-width:150px; padding:14px 8px; font-size:15px; }
+    .field-row{ gap:10px; }
+    .field{ min-width:100%; }
+    .cellbox{ width:34px; height:34px; }
+    .col-header .side-sp, .line-row .side{ width:104px; }
+    .connector{ margin-left:104px; }
+    .role-pill{ font-size:10px; padding:3px 8px; }
+    textarea.line-input{ font-size:17px; }
+    .fill-actions{ gap:8px; }
+    .fill-btn{ padding:11px 16px; font-size:13.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="seal-mark">詩</div>
+    <h1 class="title">한시 평측(平仄) 연습</h1>
+    <p class="sub">한 글자씩 소리의 높낮이를 익히고, 절구·율시의 평측보에 맞춰 시구를 짓고 채워보는 작은 놀이터예요.</p>
+    <div class="legend">
+      <span><span class="dot p"></span><b>평(平)</b> — 평평하고 낮게 이어지는 소리</span>
+      <span><span class="dot z"></span><b>측(仄)</b> — 높거나 짧게 꺾이는 소리</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="quiz">퀴즈 연습</button>
+    <button class="tab-btn" data-tab="fill">평측보 채우기</button>
+    <button class="tab-btn" data-tab="pattern">평측보 검사</button>
+    <button class="tab-btn" data-tab="dict">글자 사전</button>
+  </div>
+
+  <!-- QUIZ PANEL -->
+  <div class="panel active" id="panel-quiz">
+    <div class="card">
+      <div class="quiz-stats">
+        <span>맞은 개수 <span class="num" id="q-score">0</span> / <span id="q-total">0</span></span>
+        <span>연속 정답 <span class="num" id="q-streak">0</span></span>
+      </div>
+      <div class="glyph-stage">
+        <div class="glyph" id="q-glyph">天</div>
+        <div class="glyph-reading" id="q-reading">&nbsp;</div>
+        <div class="glyph-gloss" id="q-gloss">&nbsp;</div>
+      </div>
+      <div class="answer-row">
+        <button class="ans-btn p" id="btn-p" data-t="p"><span class="glyph-icon"></span>평 (平)</button>
+        <button class="ans-btn z" id="btn-z" data-t="z"><span class="glyph-icon"></span>측 (仄)</button>
+      </div>
+      <div class="feedback" id="q-feedback">&nbsp;</div>
+      <button class="next-btn" id="q-next" disabled>다음 글자 →</button>
+    </div>
+    <p class="note">일부 한자는 뜻에 따라 평·측이 달라지는 다음자(多音字)입니다. 그런 글자는 퀴즈에서 제외하고, 사전 탭에서 "평/측 겸용"으로 표시했습니다.</p>
+  </div>
+
+  <!-- FILL-IN (position practice) PANEL -->
+  <div class="panel" id="panel-fill">
+    <div class="card">
+      <div class="field-row">
+        <div class="field">
+          <label>글자수</label>
+          <select id="f-len"><option value="5">오언(五言)</option><option value="7">칠언(七言)</option></select>
+        </div>
+        <div class="field">
+          <label>구성</label>
+          <select id="f-form"><option value="jueju">절구 (4구)</option><option value="lushi">율시 (8구)</option></select>
+        </div>
+        <div class="field">
+          <label>기식(起式)</label>
+          <select id="f-start"><option value="z">측기식</option><option value="p">평기식</option></select>
+        </div>
+      </div>
+
+      <details class="rules" open>
+        <summary>평측·압운 운용 원칙 보기</summary>
+        <div class="rules-grid">
+          <div><b>二四(六)不同 / 二六同</b> — 짝수 번째 글자는 서로 엇갈리되, 2번째와 6번째는 같은 갈래.</div>
+          <div><b>一三(五)不論</b> — 1·3(·5)번째 글자는 비교적 자유롭게 둘 수 있음.</div>
+          <div><b>對法 (內外相反)</b> — 한 연(聯) 안의 出句·對句는 서로 반대되는 소리로 짝을 맞춤.</div>
+          <div><b>廉法 (外內相黏)</b> — 앞 연의 對句와 다음 연의 出句는 같은 갈래로 이어 붙임.</div>
+          <div><b>押韻必平 (限平聲韻)</b> — 운자(韻字) 자리는 반드시 평성.</div>
+          <div><b>三脚必仄</b> — 압운하지 않는 구의 마지막 글자(脚)는 반드시 측성.</div>
+          <div><b>禁下三聯</b> — 구 끝 세 글자가 모두 같은 소리(下三平·下三仄)가 되는 것은 금함.</div>
+          <div><b>孤平 · 孤仄</b> — 평(또는 측) 한 글자가 양옆 반대 소리에 홀로 끼는 것은 피함.</div>
+        </div>
+      </details>
+
+      <div class="sheet"><div class="sheet-inner" id="f-sheet"></div></div>
+
+      <div class="fill-actions">
+        <button class="fill-btn primary" id="f-check">채점하기</button>
+        <button class="fill-btn ghost" id="f-reveal">정답 보기</button>
+        <button class="fill-btn ghost" id="f-reset">초기화</button>
+      </div>
+      <div class="fill-score" id="f-score">&nbsp;</div>
+      <p class="note">동그라미를 눌러 <b>빈칸 → 평(○) → 측(●) → 압운(◎) → 빈칸</b> 순서로 바꿔가며 전체 평측보를 채워보세요. 점선 테두리 칸은 비교적 자유로운 자리라 다르게 채워도 오답으로 세지 않아요.</p>
+    </div>
+  </div>
+
+  <!-- PATTERN PANEL -->
+  <div class="panel" id="panel-pattern">
+    <div class="card">
+      <div class="field-row">
+        <div class="field">
+          <label>글자수 · 구성</label>
+          <select id="p-len">
+            <option value="5-jueju">오언절구 (4구)</option>
+            <option value="7-jueju">칠언절구 (4구)</option>
+            <option value="5-lushi">오언율시 (8구)</option>
+            <option value="7-lushi">칠언율시 (8구)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>기식(起式)</label>
+          <select id="p-start"><option value="p">평기식 — 平으로 시작</option><option value="z">측기식 — 仄으로 시작</option></select>
+        </div>
+        <div class="field">
+          <label>첫 구 압운</label>
+          <select id="p-rhyme"><option value="rhyme">압운함</option><option value="norhyme">압운 안 함</option></select>
+        </div>
+      </div>
+
+      <div class="template-view">
+        <div class="t-title">표준 평측보 (점선 동그라미 = 평/측 자유로운 자리)</div>
+        <div id="template-lines"></div>
+      </div>
+
+      <div id="line-inputs"></div>
+
+      <div style="margin-top:6px;">
+        <button class="check-btn" id="p-check">검사하기</button>
+        <button class="sample-btn" id="p-sample">예시 시 불러오기</button>
+      </div>
+
+      <div id="p-results" style="margin-top:24px;"></div>
+      <p class="note">홀수 번째 글자는 "일삼오불론(一三五不論)" 원칙에 따라 비교적 자유롭고, 짝수 번째 글자와 마지막 글자(운자)는 "이사륙분명(二四六分明)" 원칙에 따라 엄격히 지켜야 합니다.</p>
+    </div>
+  </div>
+
+  <!-- DICTIONARY PANEL -->
+  <div class="panel" id="panel-dict">
+    <div class="card">
+      <div class="search-row">
+        <input class="search-input" id="d-search" placeholder="한자 또는 한글 음으로 검색 (예: 月, 달)" />
+      </div>
+      <div class="dict-grid" id="d-grid"></div>
+      <div class="empty-msg" id="d-empty" style="display:none;">일치하는 글자가 없습니다.</div>
+    </div>
+  </div>
+
+  <footer>평측 분류는 평수운(平水韻) 상평·하평성을 평(平)으로, 상성·거성·입성을 측(仄)으로 삼은 통상적 기준을 따릅니다.</footer>
+</div>
+
+<script>
+// tone: 'p' = 평, 'z' = 측, 'b' = 뜻에 따라 평/측 겸용
+const DICT = [
+["天","천","하늘","p"],["山","산","메","p"],["江","강","강","p"],["河","하","강물","p"],
+["湖","호","호수","p"],["風","풍","바람","p"],["花","화","꽃","p"],["家","가","집","p"],
+["春","춘","봄","p"],["冬","동","겨울","p"],["秋","추","가을","p"],["松","송","소나무","p"],
+["林","림","수풀","p"],["村","촌","마을","p"],["城","성","성","p"],["樓","루","누각","p"],
+["臺","대","돈대","p"],["橋","교","다리","p"],["舟","주","배","p"],["船","선","배","p"],
+["雲","운","구름","p"],["煙","연","연기","p"],["霜","상","서리","p"],["虹","홍","무지개","p"],
+["星","성","별","p"],["辰","진","별","p"],["龍","룡","용","p"],["鴻","홍","기러기","p"],
+["鵬","붕","대붕","p"],["鴛","원","원앙","p"],["鴦","앙","원앙","p"],["鷗","구","갈매기","p"],
+["魚","어","물고기","p"],["龜","귀","거북","p"],["心","심","마음","p"],["情","정","정","p"],
+["愁","수","시름","p"],["歡","환","기쁨","p"],["歌","가","노래","p"],["詩","시","시","p"],
+["書","서","글","p"],["琴","금","거문고","p"],["棋","기","바둑","p"],["茶","다","차","p"],
+["香","향","향기","p"],["光","광","빛","p"],["聲","성","소리","p"],["音","음","소리","p"],
+["時","시","때","p"],["年","년","해","p"],["朝","조","아침","p"],["宵","소","밤","p"],
+["初","초","처음","p"],["新","신","새롭다","p"],["今","금","이제","p"],["高","고","높다","p"],
+["遙","요","멀다","p"],["深","심","깊다","p"],["明","명","밝다","p"],["淸","청","맑다","p"],
+["寒","한","차다","p"],["溫","온","따뜻하다","p"],["閑","한","한가하다","p"],["安","안","편안하다","p"],
+["平","평","평평하다","p"],["和","화","화하다","p"],["同","동","같다","p"],["無","무","없다","p"],
+["非","비","아니다","p"],["成","성","이루다","p"],["知","지","알다","p"],["逢","봉","만나다","p"],
+["歸","귀","돌아가다","p"],["來","래","오다","p"],["留","류","머물다","p"],["遊","유","놀다","p"],
+["飛","비","날다","p"],["浮","부","뜨다","p"],["流","류","흐르다","p"],["聞","문","듣다","p"],
+["吟","음","읊다","p"],["眠","면","잠자다","p"],["憐","련","가련하다","p"],["君","군","그대","p"],
+["人","인","사람","p"],["身","신","몸","p"],["親","친","친하다","p"],["賓","빈","손님","p"],
+["隣","린","이웃","p"],["兒","아","아이","p"],["翁","옹","늙은이","p"],["僧","승","중","p"],
+["仙","선","신선","p"],["神","신","귀신","p"],["魂","혼","넋","p"],["梅","매","매화","p"],
+["牛","우","소","p"],["金","금","쇠","p"],["輕","경","가볍다","p"],["南","남","남녘","p"],
+["西","서","서녘","p"],["東","동","동녘","p"],["三","삼","셋","p"],["前","전","앞","p"],
+["疑","의","의심하다","p"],["頭","두","머리","p"],["低","저","낮다","p"],["鄕","향","고향","p"],
+
+["地","지","땅","z"],["水","수","물","z"],["月","월","달","z"],["日","일","해","z"],
+["石","석","돌","z"],["雪","설","눈","z"],["夜","야","밤","z"],["海","해","바다","z"],
+["草","초","풀","z"],["葉","엽","잎","z"],["竹","죽","대나무","z"],["菊","국","국화","z"],
+["鳥","조","새","z"],["馬","마","말","z"],["虎","호","범","z"],["象","상","코끼리","z"],
+["鹿","록","사슴","z"],["玉","옥","옥","z"],["土","토","흙","z"],["木","목","나무","z"],
+["火","화","불","z"],["國","국","나라","z"],["路","로","길","z"],["道","도","길","z"],
+["野","야","들","z"],["樹","수","나무","z"],["果","과","과일","z"],["實","실","열매","z"],
+["色","색","빛깔","z"],["影","영","그림자","z"],["夢","몽","꿈","z"],["恨","한","한","z"],
+["淚","루","눈물","z"],["笑","소","웃음","z"],["別","별","이별","z"],["去","거","가다","z"],
+["在","재","있다","z"],["有","유","있다","z"],["坐","좌","앉다","z"],["立","립","서다","z"],
+["問","문","묻다","z"],["望","망","바라보다","z"],["念","념","생각하다","z"],["淡","담","맑다","z"],
+["老","로","늙다","z"],["死","사","죽다","z"],["病","병","병들다","z"],["苦","고","괴롭다","z"],
+["暗","암","어둡다","z"],["淨","정","깨끗하다","z"],["盡","진","다하다","z"],["斷","단","끊다","z"],
+["落","락","떨어지다","z"],["滿","만","가득하다","z"],["獨","독","홀로","z"],["寂","적","고요하다","z"],
+["寞","막","쓸쓸하다","z"],["遠","원","멀다","z"],["近","근","가깝다","z"],["淺","천","얕다","z"],
+["少","소","적다/젊다","z"],["大","대","크다","z"],["小","소","작다","z"],["上","상","위","z"],
+["下","하","아래","z"],["右","우","오른쪽","z"],["左","좌","왼쪽","z"],["北","북","북녘","z"],
+["百","백","일백","z"],["萬","만","일만","z"],["一","일","하나","z"],["七","칠","일곱","z"],
+["八","팔","여덟","z"],["十","십","열","z"],["九","구","아홉","z"],["六","륙","여섯","z"],
+["四","사","넉","z"],["五","오","다섯","z"],["二","이","두","z"],["鶴","학","학","z"],
+["鳳","봉","봉황","z"],["是","시","이다/옳다","z"],["擧","거","들다","z"],["故","고","연고","z"],
+["床","상","평상","z"],
+
+["長","장","길다 / 어른","b"],["爲","위","하다 / 위하여","b"],["思","사","생각하다 / 생각","b"],
+["更","경","다시 / 시각","b"],["見","견","보다 / 보이다","b"],["重","중","무겁다 / 거듭","b"],
+["數","수","셈 / 자주","b"],["看","간","보다 / 지키다","b"]
+];
+
+const dictMap = {};
+DICT.forEach(([c,r,g,t])=>{ dictMap[c] = {r,g,t}; });
+const quizPool = DICT.filter(d => d[3] !== "b");
+
+// ---------------- Tabs ----------------
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("panel-"+btn.dataset.tab).classList.add("active");
+  });
+});
+
+// ---------------- Quiz ----------------
+let qScore=0, qTotal=0, qStreak=0, qCurrent=null, qAnswered=false;
+function pickQuiz(){
+  qCurrent = quizPool[Math.floor(Math.random()*quizPool.length)];
+  qAnswered = false;
+  document.getElementById("q-glyph").textContent = qCurrent[0];
+  document.getElementById("q-reading").innerHTML = "&nbsp;";
+  document.getElementById("q-gloss").innerHTML = "&nbsp;";
+  document.getElementById("q-feedback").innerHTML = "&nbsp;";
+  document.getElementById("btn-p").disabled = false;
+  document.getElementById("btn-z").disabled = false;
+  document.getElementById("q-next").disabled = true;
+}
+function answerQuiz(t){
+  if(qAnswered) return;
+  qAnswered = true;
+  qTotal++;
+  const correct = qCurrent[3] === t;
+  if(correct){ qScore++; qStreak++; } else { qStreak = 0; }
+  document.getElementById("q-score").textContent = qScore;
+  document.getElementById("q-total").textContent = qTotal;
+  document.getElementById("q-streak").textContent = qStreak;
+  document.getElementById("q-reading").textContent = qCurrent[1] + " · " + (qCurrent[3]==='p' ? "평(平)" : "측(仄)");
+  document.getElementById("q-gloss").textContent = qCurrent[2];
+  document.getElementById("q-feedback").innerHTML = correct
+    ? '<span class="verdict correct">정답입니다</span>'
+    : '<span class="verdict wrong">틀렸습니다</span> · 정답은 ' + (qCurrent[3]==='p' ? "평(平)" : "측(仄)");
+  document.getElementById("btn-p").disabled = true;
+  document.getElementById("btn-z").disabled = true;
+  document.getElementById("q-next").disabled = false;
+}
+document.getElementById("btn-p").addEventListener("click", ()=>answerQuiz("p"));
+document.getElementById("btn-z").addEventListener("click", ()=>answerQuiz("z"));
+document.getElementById("q-next").addEventListener("click", pickQuiz);
+pickQuiz();
+
+// ---------------- Pattern templates (four-line base for 절구; 율시 derives from these) ----------------
+const T5 = {
+  p:{ rhyme:  ["ppzzp","zzzpp","zzppz","ppzzp"],
+      norhyme:["ppzzz","zzzpp","zzppz","ppzzp"] },
+  z:{ rhyme:  ["zzzpp","ppzzp","pppzz","zzzpp"],
+      norhyme:["zzppz","ppzzp","pppzz","zzzpp"] }
+};
+const T7 = {
+  p:{ rhyme:  ["ppzzzpp","zzppzzp","zzpppzz","ppzzzpp"],
+      norhyme:["ppzzppz","zzppzzp","zzpppzz","ppzzzpp"] },
+  z:{ rhyme:  ["zzppzzp","ppzzzpp","ppzzppz","zzppzzp"],
+      norhyme:["zzpppzz","ppzzzpp","ppzzppz","zzppzzp"] }
+};
+
+function getLines(len, start, rhyme, form){
+  const T = (len===5 ? T5 : T7)[start];
+  const block1 = T[rhyme];
+  if(form === "lushi"){ return block1.concat(T.norhyme); }
+  return block1;
+}
+function flexIdx(len){
+  // 1-indexed flexible positions: odd positions except the last character
+  const flex = [];
+  for(let i=1;i<len;i+=2){ flex.push(i); }
+  return flex;
+}
+
+// ---------------- Pattern checker tab ----------------
+function pLenParts(){
+  const [len, form] = document.getElementById("p-len").value.split("-");
+  return { len: parseInt(len,10), form };
+}
+function renderTemplate(){
+  const { len, form } = pLenParts();
+  const start = document.getElementById("p-start").value;
+  const rhyme = document.getElementById("p-rhyme").value;
+  const lines = getLines(len, start, rhyme, form);
+  const flex = flexIdx(len);
+  const box = document.getElementById("template-lines");
+  box.innerHTML = "";
+  lines.forEach((line)=>{
+    const row = document.createElement("div");
+    row.className = "t-line";
+    line.split("").forEach((ch,i)=>{
+      const isFlex = flex.includes(i+1);
+      const mark = document.createElement("div");
+      mark.className = "t-mark " + (isFlex ? "flex" : ch);
+      row.appendChild(mark);
+    });
+    box.appendChild(row);
+  });
+  renderLineInputs(len, lines.length);
+}
+
+function renderLineInputs(len, count){
+  const box = document.getElementById("line-inputs");
+  box.innerHTML = "";
+  for(let i=0;i<count;i++){
+    const ta = document.createElement("textarea");
+    ta.className = "line-input";
+    ta.rows = 1;
+    ta.maxLength = len;
+    ta.placeholder = (i+1) + "구 — 한자 " + len + "자를 입력하세요";
+    ta.id = "line-"+i;
+    box.appendChild(ta);
+  }
+  document.getElementById("p-results").innerHTML = "";
+}
+
+["p-len","p-start","p-rhyme"].forEach(id=>{
+  document.getElementById(id).addEventListener("change", renderTemplate);
+});
+renderTemplate();
+
+const SAMPLES = {
+  "5-jueju": ["床前明月光","疑是地上霜","擧頭望明月","低頭思故鄕"],
+  "7-jueju": ["朝辭白帝彩雲間","千里江陵一日還","兩岸猿聲啼不住","輕舟已過萬重山"],
+  "5-lushi": ["國破山河在","城春草木深","感時花濺淚","恨別鳥驚心","烽火連三月","家書抵萬金","白頭搔更短","渾欲不勝簪"],
+  "7-lushi": ["朝辭白帝彩雲間","千里江陵一日還","兩岸猿聲啼不住","輕舟已過萬重山","朝辭白帝彩雲間","千里江陵一日還","兩岸猿聲啼不住","輕舟已過萬重山"]
+};
+document.getElementById("p-sample").addEventListener("click", ()=>{
+  const { len, form } = pLenParts();
+  const s = SAMPLES[len+"-"+form];
+  for(let i=0;i<s.length;i++){ document.getElementById("line-"+i).value = s[i]; }
+});
+
+document.getElementById("p-check").addEventListener("click", ()=>{
+  const { len, form } = pLenParts();
+  const start = document.getElementById("p-start").value;
+  const rhyme = document.getElementById("p-rhyme").value;
+  const template = getLines(len, start, rhyme, form);
+  const flex = flexIdx(len);
+  const resBox = document.getElementById("p-results");
+  resBox.innerHTML = "";
+  let violations = 0, checked = 0;
+
+  for(let li=0; li<template.length; li++){
+    const raw = (document.getElementById("line-"+li).value || "").trim();
+    const chars = Array.from(raw);
+    const lineDiv = document.createElement("div");
+    lineDiv.className = "result-line";
+    const expect = template[li];
+    for(let ci=0; ci<len; ci++){
+      const ch = chars[ci];
+      const cell = document.createElement("div");
+      cell.className = "rchar";
+      const cc = document.createElement("div");
+      cc.className = "cc";
+      cc.textContent = ch || "・";
+      const cm = document.createElement("div");
+      cm.className = "cm";
+      cell.appendChild(cc);
+      cell.appendChild(cm);
+
+      if(!ch){ cell.classList.add("unknown"); cm.classList.add("unk"); lineDiv.appendChild(cell); continue; }
+      const entry = dictMap[ch];
+      const isFlex = flex.includes(ci+1);
+      if(!entry){ cell.classList.add("unknown"); cm.classList.add("unk"); lineDiv.appendChild(cell); continue; }
+
+      const actual = entry.t === "b" ? null : entry.t;
+      const want = expect[ci];
+      cm.classList.add(actual || "p");
+      if(actual === null){
+        cell.classList.add(isFlex ? "flexok" : "ok");
+      } else if(actual === want){
+        cell.classList.add(isFlex ? "flexok" : "ok");
+      } else if(isFlex){
+        cell.classList.add("flexok");
+      } else {
+        cell.classList.add("bad");
+        violations++;
+      }
+      checked++;
+      lineDiv.appendChild(cell);
+    }
+    resBox.appendChild(lineDiv);
+  }
+  const summary = document.createElement("div");
+  summary.className = "result-summary";
+  summary.innerHTML = checked===0
+    ? "글자를 입력한 뒤 검사하기를 눌러주세요."
+    : (violations===0
+        ? "지정된 자리(짝수 번째·마지막 글자)에서 어긋난 곳이 없습니다."
+        : "지정된 자리에서 <b>" + violations + "곳</b> 이 표준 평측보와 어긋났습니다. 붉게 표시된 글자를 확인하세요.");
+  resBox.appendChild(summary);
+});
+
+// ---------------- Fill-in (position practice) tab ----------------
+// Build an expected array of 'p' | 'z' | 'R' (rhyme-required) per line.
+function expectedRow(lineStr){
+  return lineStr.split("").map((c,i)=> (i===lineStr.length-1 && c==='p') ? 'R' : c);
+}
+function fillLineDefs(len, start, form){
+  // 절구: fixed convention — 오언은 수구불압운, 칠언은 수구압운(정격/변격 모두)
+  const rhymeChoice = (len===5) ? "norhyme" : "rhyme";
+  const raw = getLines(len, start, rhymeChoice, form);
+  return raw.map(expectedRow);
+}
+let fillState = null; // { len, rows: [expectedRow,...] }
+let fillAnswers = null; // rows of arrays of '' | 'p' | 'z' | 'r'
+
+function buildRowMeta(len, form){
+  // returns array describing each visual row: {type:'group',name} | {type:'line', role} | {type:'connector', label}
+  const rows = [];
+  if(form === "jueju"){
+    const names = ["起句","承句","轉句","結句"];
+    const roles = ["출구","대구","출구","대구"];
+    const rels  = ["對","廉","對"]; // between consecutive lines
+    names.forEach((n,i)=>{
+      rows.push({type:"line", name:n, role:roles[i]});
+      if(i < rels.length) rows.push({type:"connector", label:rels[i]});
+    });
+  } else {
+    const groupNames = ["首聯","頷聯","頸聯","尾聯"];
+    groupNames.forEach((g, gi)=>{
+      rows.push({type:"group", name:g});
+      rows.push({type:"line", name:"出句", role:"출구"});
+      rows.push({type:"connector", label:"對"});
+      rows.push({type:"line", name:"對句", role:"대구"});
+      if(gi < groupNames.length-1) rows.push({type:"connector", label:"廉"});
+    });
+  }
+  return rows;
+}
+
+function colGroups(len){
+  return len===5
+    ? [{label:"頭節",span:2},{label:"腹節",span:2},{label:"脚節",span:1}]
+    : [{label:"頂節",span:2},{label:"頭節",span:2},{label:"腹節",span:2},{label:"脚節",span:1}];
+}
+
+function renderFillSheet(){
+  const len = parseInt(document.getElementById("f-len").value,10);
+  const form = document.getElementById("f-form").value;
+  const start = document.getElementById("f-start").value;
+
+  fillState = { len, form, rows: fillLineDefs(len, start, form) };
+  fillAnswers = fillState.rows.map(r => r.map(()=>""));
+
+  const box = document.getElementById("f-sheet");
+  box.innerHTML = "";
+
+  // column header
+  const header = document.createElement("div");
+  header.className = "col-header";
+  const sp = document.createElement("div");
+  sp.className = "side-sp";
+  header.appendChild(sp);
+  colGroups(len).forEach(g=>{
+    const el = document.createElement("div");
+    el.className = "grp";
+    el.style.width = (g.span*42 - 4) + "px";
+    el.textContent = g.label;
+    header.appendChild(el);
+  });
+  box.appendChild(header);
+
+  const meta = buildRowMeta(len, form);
+  let lineIdx = 0;
+  meta.forEach(m=>{
+    if(m.type === "group"){
+      const g = document.createElement("div");
+      g.className = "sheet-group-label";
+      g.textContent = m.name;
+      box.appendChild(g);
+      return;
+    }
+    if(m.type === "connector"){
+      const c = document.createElement("div");
+      c.className = "connector";
+      const lab = document.createElement("span");
+      lab.className = "clabel";
+      lab.textContent = m.label;
+      c.appendChild(lab);
+      box.appendChild(c);
+      return;
+    }
+    // line row
+    const li = lineIdx++;
+    const row = document.createElement("div");
+    row.className = "line-row";
+    const side = document.createElement("div");
+    side.className = "side";
+    const pill = document.createElement("span");
+    pill.className = "role-pill";
+    pill.textContent = (form === "jueju" ? m.name : m.name) + (form==="jueju" ? "" : (" · "+m.role));
+    side.appendChild(pill);
+    row.appendChild(side);
+
+    for(let ci=0; ci<len; ci++){
+      const cell = document.createElement("div");
+      cell.className = "cellbox";
+      cell.dataset.li = li;
+      cell.dataset.ci = ci;
+      cell.addEventListener("click", ()=>{
+        const cur = fillAnswers[li][ci];
+        const next = cur === "" ? "p" : cur === "p" ? "z" : cur === "z" ? "r" : "";
+        fillAnswers[li][ci] = next;
+        cell.className = "cellbox" + (next ? " st-"+next : "");
+      });
+      row.appendChild(cell);
+    }
+    box.appendChild(row);
+  });
+}
+
+document.getElementById("f-check").addEventListener("click", ()=>{
+  const flex = flexIdx(fillState.len);
+  let total = 0, correct = 0;
+  document.querySelectorAll("#f-sheet .cellbox").forEach(cell=>{
+    const li = parseInt(cell.dataset.li,10), ci = parseInt(cell.dataset.ci,10);
+    const expect = fillState.rows[li][ci];
+    const ans = fillAnswers[li][ci];
+    const isFlex = flex.includes(ci+1);
+    const wantChar = expect === "R" ? "r" : expect;
+    const isMatch = ans === wantChar;
+    cell.classList.remove("grade-ok","grade-bad");
+    if(isMatch){ cell.classList.add("grade-ok"); }
+    else if(!isFlex){ cell.classList.add("grade-bad"); }
+    if(!isFlex){ total++; if(isMatch) correct++; }
+  });
+  document.getElementById("f-score").innerHTML =
+    '<span class="num">' + correct + '</span> / ' + total + ' 자리를 정확히 채웠어요 (자유로운 자리는 채점에서 제외).';
+});
+
+document.getElementById("f-reveal").addEventListener("click", ()=>{
+  document.querySelectorAll("#f-sheet .cellbox").forEach(cell=>{
+    const li = parseInt(cell.dataset.li,10), ci = parseInt(cell.dataset.ci,10);
+    const expect = fillState.rows[li][ci];
+    const val = expect === "R" ? "r" : expect;
+    fillAnswers[li][ci] = val;
+    cell.className = "cellbox st-" + val;
+  });
+  document.getElementById("f-score").textContent = "정답을 표시했어요.";
+});
+
+document.getElementById("f-reset").addEventListener("click", renderFillSheet);
+["f-len","f-form","f-start"].forEach(id=>{
+  document.getElementById(id).addEventListener("change", renderFillSheet);
+});
+renderFillSheet();
+
+// ---------------- Dictionary ----------------
+function renderDict(filter){
+  const grid = document.getElementById("d-grid");
+  const empty = document.getElementById("d-empty");
+  grid.innerHTML = "";
+  const f = (filter||"").trim();
+  const list = DICT.filter(([c,r,g])=>{
+    if(!f) return true;
+    return c.includes(f) || r.includes(f) || g.includes(f);
+  });
+  empty.style.display = list.length ? "none" : "block";
+  list.forEach(([c,r,g,t])=>{
+    const item = document.createElement("div");
+    item.className = "dict-item";
+    const tag = t==='p' ? '<span class="tone-tag p">平</span>' : t==='z' ? '<span class="tone-tag z">仄</span>' : '<span class="tone-tag b">平/仄</span>';
+    item.innerHTML = '<div class="dc">'+c+'</div><div class="dm"><div class="dr">'+r+'</div><div class="dg">'+g+'</div></div>'+tag;
+    grid.appendChild(item);
+  });
+}
+document.getElementById("d-search").addEventListener("input", (e)=>renderDict(e.target.value));
+renderDict("");
+</script>
+</body>
+</html>
